@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const MyApp());
@@ -10,187 +11,154 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'المسبحة الإلكترونية',
+      debugShowCheckedModeBanner: false, // 1. إخفاء شريط التصحيح الصغير
+      title: ' Shared Preferences',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue), // 2. تغيير اللون للأزرق
         useMaterial3: true,
       ),
-      home: const MyHomePage(title: "المسبحة الإلكترونية"),
+      home: const SharedPreferencesPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
+class SharedPreferencesPage extends StatefulWidget {
+  const SharedPreferencesPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<SharedPreferencesPage> createState() => _SharedPreferencesPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _subhanAllahCounter = 0;
-  int _alhamdulillahCounter = 0;
-  int _allahuAkbarCounter = 0;
+class _SharedPreferencesPageState extends State<SharedPreferencesPage> {
+  final TextEditingController _nameController = TextEditingController();
+  String _savedName = '';
 
-  // --- دوال زيادة العدادات ---
-  void _incrementSubhanAllah() {
+  @override
+  void initState() {
+    super.initState();
+    _loadName();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadName() async {
+    final prefs = await SharedPreferences.getInstance();
     setState(() {
-      if (_subhanAllahCounter >= 33) {
-        _subhanAllahCounter = 0;
-      } else {
-        _subhanAllahCounter++;
-      }
+      _savedName = prefs.getString('name') ?? 'No name saved';
     });
   }
 
-  void _incrementAlhamdulillah() {
-    setState(() {
-      if (_alhamdulillahCounter >= 33) {
-        _alhamdulillahCounter = 0;
-      } else {
-        _alhamdulillahCounter++;
-      }
-    });
+  Future<void> _saveName() async {
+    // 3. إضافة شرط بسيط: لا تحفظ إذا كان الحقل فارغاً
+    if (_nameController.text.isEmpty) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('name', _nameController.text);
+    _nameController.clear();
+    _loadName();
+
+    // إخفاء لوحة المفاتيح بعد الحفظ
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Name saved successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
   }
 
-  void _incrementAllahuAkbar() {
-    setState(() {
-      if (_allahuAkbarCounter >= 33) {
-        _allahuAkbarCounter = 0;
-      } else {
-        _allahuAkbarCounter++;
-      }
-    });
-  }
-
-  // ---  دوال تصفير العدادات ---
-
-  // دالة لتصفير عداد سبحان الله فقط
-  void _resetSubhanAllah() {
-    setState(() {
-      _subhanAllahCounter = 0;
-    });
-  }
-
-  // دالة لتصفير عداد الحمد لله فقط
-  void _resetAlhamdulillah() {
-    setState(() {
-      _alhamdulillahCounter = 0;
-    });
-  }
-
-  // دالة لتصفير عداد الله أكبر فقط
-  void _resetAllahuAkbar() {
-    setState(() {
-      _allahuAkbarCounter = 0;
-    });
-  }
-
-  // دالة لتصفير جميع العدادات (للزر العائم)
-  void _resetAllCounters() {
-    setState(() {
-
-      _subhanAllahCounter = 0;
-      _alhamdulillahCounter = 0;
-      _allahuAkbarCounter = 0;
-    });
+  Future<void> _clearName() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('name');
+    _loadName();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Name cleared!'),
+          backgroundColor: Colors.redAccent, // تغيير لون التنبيه للأحمر
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
-        title: const Text("المسبحة الإلكترونية"),
-        centerTitle: true,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Shared Preferences'), // اختصار العنوان
+        centerTitle: true, // 4. توسيط العنوان
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const SizedBox(height: 20),
-              _buildTasbihItem(
-                title: "سبحان الله",
-                counter: _subhanAllahCounter,
-                onPressed: _incrementSubhanAllah,
-                onReset: _resetSubhanAllah, // تمرير دالة التصفير الخاصة به
-              ),
-              const SizedBox(height: 25),
-              _buildTasbihItem(
-                title: "الحمد لله",
-                counter: _alhamdulillahCounter,
-                onPressed: _incrementAlhamdulillah,
-                onReset: _resetAlhamdulillah, // تمرير دالة التصفير الخاصة به
-              ),
-              const SizedBox(height: 25),
-              _buildTasbihItem(
-                title: "الله أكبر",
-                counter: _allahuAkbarCounter,
-                onPressed: _incrementAllahuAkbar,
-                onReset: _resetAllahuAkbar, // تمرير دالة التصفير الخاصة به
-              ),
-              const SizedBox(height: 80),
-            ],
-          ),
-        ),
-      ),
-
-    );
-  }
-
-  // --- vvv تعديل الدالة المساعدة هنا vvv ---
-  Widget _buildTasbihItem({
-    required String title,
-    required int counter,
-    required VoidCallback onPressed,
-    required VoidCallback onReset, // إضافة دالة التصفير كمتطلب
-  }) {
-    return Column(
-      children: [
-        // صف لوضع العنوان وزر التصفير بجانب بعضهما
-        Row(
+      body: Padding(
+        padding: const EdgeInsets.all(20), // زيادة المسافة قليلاً
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // زر التصفير
-            IconButton(
-              icon: Icon(Icons.refresh, color: Colors.grey.shade600),
-              onPressed: onReset, // استدعاء دالة التصفير عند الضغط
-            ),
-            // نستخدم Expanded لنجعل العنوان يأخذ المساحة المتبقية ويتوسط
-            Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+            // 5. تكبير البطاقة قليلاً وجعل النص في الوسط
+            SizedBox(
+              width: double.infinity,
+              child: Card(
+                elevation: 4, // إضافة ظل بسيط
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Saved Name:',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _savedName,
+                        style: const TextStyle(fontSize: 24, color: Colors.blue), // تكبير الخط وتلوينه
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            // نضيف ويدجت وهمي بنفس حجم زر الأيقونة ليظل العنوان في المنتصف تماماً
-            SizedBox(width: 48),
+            const SizedBox(height: 30),
+
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Enter your name',
+                prefixIcon: Icon(Icons.person), // 6. إضافة أيقونة صغيرة
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                // 7. تحسين شكل الأزرار
+                ElevatedButton.icon(
+                  onPressed: _saveName,
+                  icon: const Icon(Icons.save),
+                  label: const Text('Save'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _clearName,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red.shade100, // لون خلفية خفيف للزر
+                    foregroundColor: Colors.red, // لون النص
+                  ),
+                  icon: const Icon(Icons.delete),
+                  label: const Text('Clear'),
+                ),
+              ],
+            ),
           ],
         ),
-        const SizedBox(height: 8),
-        // زر العداد الرئيسي
-        ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 50),
-            textStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-          ),
-          child: Text('$counter'),
-        ),
-      ],
+      ),
     );
   }
 }
